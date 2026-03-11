@@ -1,0 +1,51 @@
+# ============================================================
+# VPS Proxy Auto-Deployer - 配置文件
+# 填写你的实际信息后运行 deploy.py
+# ============================================================
+
+vps:
+  ip: "YOUR_VPS_IP"              # VPS公网IP
+  ssh_port: 22                   # SSH端口
+  ssh_user: "root"               # 初始登录用户
+  ssh_key: "~/.ssh/id_ed25519"   # 本地私钥路径（优先使用密钥）
+  ssh_password: ""               # 密码（留空则纯密钥模式）
+  provider: "your_provider"      # 服务商备注（仅作说明）
+
+# 新建的运维用户（如已存在则跳过创建）
+proxy_user:
+  username: "proxyuser"
+  # 公钥自动从 vps.ssh_key 对应的 .pub 文件读取
+
+# 住宅 HTTP 代理出口
+residential_proxy:
+  host: "YOUR_PROXY_HOST"        # 代理服务器主机或IP
+  port: 12321                    # 代理端口
+  username: "YOUR_PROXY_USER"    # 认证用户名
+  password: "YOUR_PROXY_PASS"    # 认证密码
+  protocol: "http"               # http 或 https
+
+# 部署的代理服务参数
+proxy_service:
+  ss_port: 18888                 # VPS上监听的SS端口（住宅出口，gost → 住宅HTTP代理）
+  ss_password: "auto"            # "auto"=随机生成，或填写固定密码
+  ss_direct_port: 18889          # VPS上监听的SS端口（直连出口，gost 直出）
+  ss_direct_password: "auto"     # 直连节点密码，"auto"=随机生成
+  ss_cipher: "aes-256-gcm"
+  sub_port: 18080                # 订阅HTTP服务端口
+
+# 本地 Clash 信息（用于验证）
+local:
+  clash_mixed_port: 7890         # Clash混合代理端口
+  clash_api_host: "127.0.0.1"
+  clash_api_port: 9090
+  clash_api_secret: "YOUR_API_SECRET"
+
+# 部署控制：设为 false 可跳过对应步骤（调试用）
+steps:
+  init_system: true              # 系统初始化（sysctl/依赖/用户）
+  setup_firewall: true           # 防火墙配置
+  deploy_gost: true              # 安装/更新 gost
+  deploy_service: true           # 创建 systemd 服务
+  generate_sub: true             # 生成订阅配置
+  start_sub_server: true         # 启动订阅HTTP服务
+  verify_local: true             # 本地验证出口IP

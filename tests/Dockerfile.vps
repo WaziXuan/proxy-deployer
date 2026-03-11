@@ -1,0 +1,46 @@
+# 模拟 VPS 的 Docker 容器
+# Debian + openssh-server + python3 + curl/wget
+# 注意：不含 systemd（Docker 内不支持），systemctl 命令被 stub 替代
+
+FROM debian:bookworm-slim
+
+RUN apt-get update -q && \
+    apt-get install -y -q --no-install-recommends \
+        openssh-server python3 curl wget tar gzip ca-certificates ufw && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /run/sshd /opt/proxy-sub
+
+# 创建 proxyuser（与 config 中一致）
+RUN useradd -m -s /bin/bash proxyuser
+
+# 允许 root 和密码登录（仅测试用）
+RUN sed -i \
+        -e 's/#PasswordAuthentication yes/PasswordAuthentication yes/' \
+        -e 's/.*PermitRootLogin.*/PermitRootLogin yes/' \
+        /etc/ssh/sshd_config && \
+    echo "root:testroot" | chpasswd && \
+    echo "proxyuser:testproxy" | chpasswd
+
+# gost stub：响应 -V 返回版本号，让 deploy.py 跳过下载
+RUN printf '#!/bin/sh\nif [ "$1" = "-V" ]; then echo "gost/3.0.0 go1.21"; fi\nexit 0\n' \
+        > /usr/local/bin/gost && \
+    chmod +x /usr/local/bin/gost
+
+# systemctl stub：is-active 返回 "active"；restart proxy-sub-server 真正启动 HTTP server
+RUN printf '#!/bin/sh\ncase "$1" in\n  is-active) echo "active"; exit 0 ;;\n  restart|start)\n    if [ "$2" = "proxy-sub-server" ]; then\n      pkill -f "http.server 18080" 2>/dev/null || true\n      (cd /opt/proxy-sub && python3 -m http.server 18080 >/dev/null 2>&1 &)\n    fi ;;\nesac\necho "[stub] systemctl $*"\nexit 0\n' \
+        > /usr/local/bin/systemctl && \
+    chmod +x /usr/local/bin/systemctl
+
+# ufw stub（Docker 内无 iptables）
+RUN printf '#!/bin/sh\necho "[stub] ufw $*"\nexit 0\n' \
+        > /usr/local/bin/ufw && \
+    chmod +x /usr/local/bin/ufw
+
+# sysctl stub
+RUN printf '#!/bin/sh\necho "[stub] sysctl $*"\nexit 0\n' \
+        > /usr/local/bin/sysctl && \
+    chmod +x /usr/local/bin/sysctl
+
+EXPOSE 22
+
+CMD ["/usr/sbin/sshd", "-D"]

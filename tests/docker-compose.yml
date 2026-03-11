@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+
+  # 模拟 VPS：Debian + SSH
+  vps-sim:
+    build:
+      context: .
+      dockerfile: Dockerfile.vps
+    container_name: vps-sim
+    ports:
+      - "2222:22"       # SSH（映射到本机 2222）
+      - "18888:18888"   # SS 端口
+      - "18080:18080"   # 订阅 HTTP 端口
+    networks:
+      - proxy-test-net
+
+  # 模拟住宅 HTTP 代理
+  proxy-sim:
+    image: python:3.11-slim
+    container_name: proxy-sim
+    volumes:
+      - ./mock_proxy.py:/mock_proxy.py:ro
+    command: python3 /mock_proxy.py --host 0.0.0.0 --port 12321
+    ports:
+      - "12321:12321"
+    networks:
+      - proxy-test-net
+
+networks:
+  proxy-test-net:
+    driver: bridge

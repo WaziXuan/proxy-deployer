@@ -1,0 +1,43 @@
+# 集成测试用配置 - 指向本地 Docker 容器
+# 使用前先运行：docker compose -f tests/docker-compose.yml up -d
+
+vps:
+  ip: "127.0.0.1"
+  ssh_port: 2222          # Docker vps-sim 的映射端口
+  ssh_user: "root"
+  ssh_key: "~/.ssh/id_ed25519"   # 集成测试也可用密码，见下
+  ssh_password: "testroot"       # Dockerfile 里设置的 root 密码
+  provider: "docker-local-test"
+
+proxy_user:
+  username: "proxyuser"
+
+residential_proxy:
+  host: "proxy-sim"       # Docker 网络内服务名（或 127.0.0.1）
+  port: 12321
+  username: "testuser"
+  password: "testpass"
+  protocol: "http"
+
+proxy_service:
+  ss_port: 18888
+  ss_password: "IntegrationTestPassword"
+  ss_direct_port: 18889
+  ss_direct_password: "IntegrationTestDirectPassword"
+  ss_cipher: "aes-256-gcm"
+  sub_port: 18080
+
+local:
+  clash_mixed_port: 7890
+  clash_api_host: "127.0.0.1"
+  clash_api_port: 9090
+  clash_api_secret: "test-secret"
+
+steps:
+  init_system: true
+  setup_firewall: true
+  deploy_gost: true
+  deploy_service: true
+  generate_sub: true
+  start_sub_server: true
+  verify_local: false     # Docker 内无 Clash，本地验证跳过
